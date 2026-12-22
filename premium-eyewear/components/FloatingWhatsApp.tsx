@@ -5,7 +5,7 @@ import { MessageCircle } from 'lucide-react';
 
 export default function FloatingWhatsApp() {
   const [currentUrl, setCurrentUrl] = useState('');
-  const myWhatsAppNumber = '919815532497';
+  const myWhatsAppNumber = '919876543210';
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -14,7 +14,7 @@ export default function FloatingWhatsApp() {
   }, []);
 
   const handleChat = () => {
-    const message = `Hello Sunrise! I am browsing your website and need some assistance.\n\nLink: ${currentUrl}`;
+    const message = `Hi, I am browsing your eyewear catalogue and need assistance.\n\nLink: ${currentUrl}`;
     const whatsappUrl = `https://wa.me/${myWhatsAppNumber}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
   };

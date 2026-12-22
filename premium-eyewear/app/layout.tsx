@@ -8,9 +8,9 @@ import FloatingWhatsApp from '@/components/FloatingWhatsApp';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Sunrise | Luxury Eyewear & Premium Lenses',
+  title: 'EyeAura | Luxury Eyewear Catalogue',
   description:
-    'Discover handcrafted luxury eyeglasses, polarized sunglasses, and precision lenses with computerised eye testing.',
+    'Browse premium eyeglasses and sunglasses and order directly on WhatsApp.',
 };
 
 export default function RootLayout({
