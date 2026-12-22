@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import db from '@/lib/mysql';
 
 // Fallback curated products if Supabase is sleeping/paused or empty
 const fallbackProducts = [
@@ -88,14 +88,14 @@ export async function GET(req: Request) {
 
     // Fast Single Product Query
     if (slug) {
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .eq('slug', slug)
-        .maybeSingle();
+      const [rows] = await db.execute(
+        'SELECT id, name, price, description, images, slug, category, audience FROM products WHERE slug = ? LIMIT 1',
+        [slug],
+      );
+      const products = rows as any[];
 
-      if (data && !error) {
-        return NextResponse.json(data, {
+      if (products.length > 0) {
+        return NextResponse.json(products[0], {
           status: 200,
           headers: {
             'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
@@ -113,14 +113,16 @@ export async function GET(req: Request) {
     }
 
     // Full catalog query with CDN caching
-    const { data, error } = await supabase.from('products').select('*');
+    const [rows] = await db.query(
+      'SELECT id, name, price, description, images, slug, category, audience FROM products ORDER BY id DESC',
+    );
+    const products = rows as any[];
 
-    if (error || !data || data.length === 0) {
-      console.warn('Supabase not responding or empty, using fallback backup products:', error?.message);
+    if (products.length === 0) {
       return NextResponse.json(fallbackProducts, { status: 200 });
     }
 
-    return NextResponse.json(data, {
+    return NextResponse.json(products, {
       status: 200,
       headers: {
         'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
@@ -145,27 +147,21 @@ export async function POST(req: Request) {
       );
     }
 
-    const { data, error } = await supabase
-      .from('products')
-      .insert([
-        {
-          name,
-          price: Number(price),
-          description,
-          images,
-          slug,
-          category,
-          audience: audience || 'unisex',
-        },
-      ])
-      .select();
-
-    if (error) {
-      console.error('Supabase POST Error:', error.message);
+    try {
+      const [result] = await db.execute(
+        'INSERT INTO products (name, price, description, images, slug, category, audience) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [name, Number(price), description, JSON.stringify(images || []), slug, category, audience || 'unisex'],
+      );
+      const insertResult = result as any;
+      const [rows] = await db.execute(
+        'SELECT id, name, price, description, images, slug, category, audience FROM products WHERE id = ?',
+        [insertResult.insertId],
+      );
+      return NextResponse.json(rows, { status: 201 });
+    } catch (error: any) {
+      console.error('MySQL POST Error:', error);
       if (
-        error.code === '23505' ||
-        error.message?.includes('duplicate key') ||
-        error.message?.includes('products_pkey')
+        error.code === 'ER_DUP_ENTRY'
       ) {
         return NextResponse.json(
           {
@@ -176,8 +172,6 @@ export async function POST(req: Request) {
       }
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
-
-    return NextResponse.json(data, { status: 201 });
   } catch (error: any) {
     console.error('Server POST Error:', error);
     return NextResponse.json(

@@ -1,17 +1,15 @@
 require('dotenv').config();
-const supabase = require('./lib/supabase');
+const db = require('./lib/mysql');
 
 async function test() {
-  console.log("Testing Supabase connection with URL:", process.env.SUPABASE_URL);
+  console.log('Testing MySQL connection...');
   try {
-    const { data, error } = await supabase.from('products').select('*');
-    if (error) {
-      console.error('Error:', error);
-    } else {
-      console.log('Success, data length:', data.length);
-    }
+    const [rows] = await db.query('SELECT COUNT(*) AS count FROM products');
+    console.log('Success, data count:', rows[0].count);
   } catch (err) {
     console.error('Catch Error:', err);
+  } finally {
+    await db.end();
   }
 }
 test();

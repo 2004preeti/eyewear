@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { supabase } from '@/lib/supabase';
+import db from '@/lib/mysql';
 import {
   Sparkles,
   ChevronRight,
@@ -19,13 +19,13 @@ export default async function CategoryPage({
 }) {
   const { category } = await params;
 
-  // 1. Fetch live products from Supabase directly
+  // 1. Fetch live products from MySQL directly
   let allProducts: any[] = [];
   try {
-    const { data, error } = await supabase.from('products').select('*');
-    if (!error && data) {
-      allProducts = data;
-    }
+    const [rows] = await db.query(
+      'SELECT id, name, price, description, images, slug, category, audience FROM products ORDER BY id DESC',
+    );
+    allProducts = rows as any[];
   } catch (error) {
     console.error('Failed to fetch category products:', error);
   }

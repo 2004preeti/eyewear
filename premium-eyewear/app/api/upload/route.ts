@@ -1,6 +1,4 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
-
 export async function POST(req: Request) {
   try {
     const formData: any = await req.formData();
@@ -43,16 +41,6 @@ export async function POST(req: Request) {
       const extMatch = originalName.match(/\.([a-zA-Z0-9]+)$/);
       const ext = extMatch ? `.${extMatch[1].toLowerCase()}` : '.webp';
 
-      // Clean base name for SEO friendly URLs
-      const safeBaseName = originalName
-        .replace(/\.[^/.]+$/, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, '-')
-        .replace(/-+/g, '-')
-        .slice(0, 30);
-
-      const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-      const fileName = `${safeBaseName || 'product'}-${uniqueSuffix}${ext}`;
       const contentType =
         file.type ||
         (ext === '.png'
@@ -63,37 +51,7 @@ export async function POST(req: Request) {
           ? 'image/svg+xml'
           : 'image/jpeg');
 
-      // Try uploading directly to Supabase Storage bucket ('products')
-      let publicUrl: string | null = null;
-      try {
-        const { data, error } = await supabase.storage
-          .from('products')
-          .upload(fileName, buffer, {
-            contentType,
-            upsert: true,
-          });
-
-        if (!error) {
-          const { data: publicUrlData } = supabase.storage
-            .from('products')
-            .getPublicUrl(fileName);
-
-          if (publicUrlData?.publicUrl) {
-            publicUrl = publicUrlData.publicUrl;
-          }
-        } else {
-          console.warn('Supabase Storage upload warning:', error.message);
-        }
-      } catch (uploadErr: any) {
-        console.warn('Supabase Storage connection failed:', uploadErr.message);
-      }
-
-      // Graceful Fallback: If Supabase Storage is paused or unreachable, use Base64 data URL
-      if (!publicUrl) {
-        publicUrl = `data:${contentType};base64,${buffer.toString('base64')}`;
-      }
-
-      uploadedUrls.push(publicUrl);
+      uploadedUrls.push(`data:${contentType};base64,${buffer.toString('base64')}`);
     }
 
     if (uploadedUrls.length === 0) {
