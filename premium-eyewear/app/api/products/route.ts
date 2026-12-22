@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import db from '@/lib/mysql';
 import { supabase } from '@/lib/supabase';
 
-async function getSupabaseProducts() {
+async function getSupabaseProducts(limit = 100, offset = 0) {
   const { data, error } = await supabase
     .from('products')
-    .select('*');
+    .select('*')
+    .range(offset, offset + limit - 1);
 
   if (error) {
     throw error;
@@ -103,14 +104,11 @@ export async function GET(req: Request) {
   try {
     // Fast Single Product Query
     if (slug) {
-      const [rows] = await db.execute(
-        'SELECT id, name, price, description, images, slug, category, audience FROM products WHERE slug = ? LIMIT 1',
-        [slug],
-      );
-      const products = rows as any[];
+      const products = await getSupabaseProducts(100, 0);
+      const product = products.find((item: any) => item.slug === slug);
 
-      if (products.length > 0) {
-        return NextResponse.json(products[0], {
+      if (product) {
+        return NextResponse.json(product, {
           status: 200,
           headers: {
             'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
@@ -135,16 +133,7 @@ export async function GET(req: Request) {
 
     // Full catalog query with CDN caching
     let products: any[] = [];
-
-    try {
-      const [rows] = await db.query(
-        'SELECT id, name, price, description, images, slug, category, audience FROM products ORDER BY id DESC',
-      );
-      products = rows as any[];
-    } catch (mysqlError) {
-      console.warn('MySQL unavailable on deployment, trying Supabase:', mysqlError);
-      products = await getSupabaseProducts();
-    }
+    products = await getSupabaseProducts(limit, offset);
 
     if (products.length === 0) {
       return NextResponse.json(fallbackProducts, {
@@ -153,8 +142,7 @@ export async function GET(req: Request) {
       });
     }
 
-    const pagedProducts = products.slice(offset, offset + limit);
-    return NextResponse.json(pagedProducts, {
+    return NextResponse.json(products, {
       status: 200,
       headers: {
         'Cache-Control': 'no-store, max-age=0',
@@ -164,7 +152,7 @@ export async function GET(req: Request) {
   } catch (error: any) {
     console.error('Server GET Error, using fallback backup:', error);
     try {
-      const products = await getSupabaseProducts();
+      const products = await getSupabaseProducts(limit, offset);
       if (slug) {
         const product = products.find((item: any) => item.slug === slug);
         if (product) {
