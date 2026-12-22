@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { supabase } from '@/lib/supabase';
 import {
   Sparkles,
   ChevronRight,
@@ -22,22 +23,32 @@ export default async function CategoryPage({
   // 1. Fetch live products from Supabase
   let allProducts: any[] = [];
   try {
-    const host = process.env.NEXT_PUBLIC_SITE_URL
-      || (process.env.VERCEL
-        ? 'https://ramavtar.vercel.app'
-        : 'http://localhost:3000');
-    const response = await fetch(
-      `${host}/api/products?limit=100&offset=0&ts=${Date.now()}`,
-      { cache: 'no-store' },
-    );
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .range(0, 999);
 
-    if (!response.ok) {
-      throw new Error(`Products API returned ${response.status}`);
+    if (error) {
+      throw error;
     }
 
-    allProducts = await response.json();
+    allProducts = data || [];
   } catch (error) {
-    console.error('Failed to fetch category products:', error);
+    console.error('Failed to fetch Supabase category products:', error);
+    try {
+      const host = process.env.NODE_ENV === 'development'
+        ? 'http://localhost:3000'
+        : 'https://ramavtar.vercel.app';
+      const response = await fetch(
+        `${host}/api/products?limit=100&offset=0&ts=${Date.now()}`,
+        { cache: 'no-store' },
+      );
+      if (response.ok) {
+        allProducts = await response.json();
+      }
+    } catch (fallbackError) {
+      console.error('Failed to fetch category API fallback:', fallbackError);
+    }
   }
 
   const targetQuery = category.toLowerCase().trim();
