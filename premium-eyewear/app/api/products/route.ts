@@ -97,6 +97,8 @@ const fallbackProducts = [
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const slug = searchParams.get('slug');
+  const limit = Math.min(Number(searchParams.get('limit') || 12), 100);
+  const offset = Math.max(Number(searchParams.get('offset') || 0), 0);
 
   try {
     // Fast Single Product Query
@@ -151,10 +153,12 @@ export async function GET(req: Request) {
       });
     }
 
-    return NextResponse.json(products, {
+    const pagedProducts = products.slice(offset, offset + limit);
+    return NextResponse.json(pagedProducts, {
       status: 200,
       headers: {
         'Cache-Control': 'no-store, max-age=0',
+        'X-Total-Count': String(products.length),
       },
     });
   } catch (error: any) {
@@ -167,7 +171,14 @@ export async function GET(req: Request) {
           return NextResponse.json(product, { status: 200 });
         }
       } else if (products.length > 0) {
-        return NextResponse.json(products, { status: 200 });
+        const pagedProducts = products.slice(offset, offset + limit);
+        return NextResponse.json(pagedProducts, {
+          status: 200,
+          headers: {
+            'Cache-Control': 'no-store, max-age=0',
+            'X-Total-Count': String(products.length),
+          },
+        });
       }
     } catch (supabaseError) {
       console.error('Supabase fallback failed:', supabaseError);

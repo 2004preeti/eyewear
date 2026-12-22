@@ -97,18 +97,22 @@ export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [offset, setOffset] = useState(12);
 
   // Fetch Live Products from API
   useEffect(() => {
     async function fetchLiveProducts() {
       try {
-        const res = await fetch(`/api/products?ts=${Date.now()}`, {
+        const res = await fetch(`/api/products?limit=12&offset=0&ts=${Date.now()}`, {
           cache: 'no-store',
         });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data)) {
             setProducts(data);
+            setHasMore(data.length === 12);
           }
         }
       } catch (error) {
@@ -120,6 +124,32 @@ export default function Home() {
 
     fetchLiveProducts();
   }, []);
+
+  async function loadMoreProducts() {
+    if (loadingMore || !hasMore) return;
+
+    setLoadingMore(true);
+    try {
+      const res = await fetch(
+        `/api/products?limit=12&offset=${offset}&ts=${Date.now()}`,
+        { cache: 'no-store' },
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setProducts((current) => [...current, ...data]);
+          setOffset((current) => current + data.length);
+          setHasMore(data.length === 12);
+        } else {
+          setHasMore(false);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load more products:', error);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   // Auto Banner Slider
   useEffect(() => {
@@ -463,7 +493,17 @@ export default function Home() {
           )}
 
           {/* View All Button */}
-          <div className="text-center mt-12 sm:mt-16">
+          <div className="text-center mt-12 sm:mt-16 flex flex-col sm:flex-row justify-center gap-3">
+            {hasMore && (
+              <button
+                type="button"
+                onClick={loadMoreProducts}
+                disabled={loadingMore}
+                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full font-extrabold text-xs uppercase tracking-widest text-slate-950 bg-amber-400 hover:bg-amber-500 transition-all duration-300 shadow-xl disabled:opacity-60"
+              >
+                {loadingMore ? 'Loading...' : 'Load More Frames'}
+              </button>
+            )}
             <Link
               href="/shop/all"
               className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-extrabold text-xs uppercase tracking-widest text-white bg-slate-950 hover:bg-amber-500 hover:text-slate-950 transition-all duration-300 shadow-xl shadow-slate-900/10 active:scale-95"
