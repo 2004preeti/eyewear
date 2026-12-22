@@ -15,14 +15,15 @@ const links = [
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
 
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : '';
+    document.body.style.overflow = open || searchOpen ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
     };
-  }, [open]);
+  }, [open, searchOpen]);
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
@@ -79,6 +80,15 @@ export default function Navbar() {
             <Search className="h-4 w-4 text-[#777064]" />
           </button>
         </form>
+
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Open search"
+          className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#ddd3c1] bg-white md:hidden"
+        >
+          <Search className="h-4 w-4" />
+        </button>
 
         <a
           href="https://wa.me/9815532497?text=Hi%2C%20I%20want%20to%20know%20about%20your%20eyewear."
@@ -146,6 +156,35 @@ export default function Navbar() {
               WhatsApp Chat
             </a>
           </div>
+        </div>
+      )}
+
+      {searchOpen && (
+        <div className="fixed inset-0 z-[80] bg-[#17140f]/45 p-3 backdrop-blur-sm md:hidden">
+          <form
+            onSubmit={(event) => {
+              submitSearch(event);
+              setSearchOpen(false);
+            }}
+            className="flex h-14 items-center gap-2 rounded-2xl bg-[#fffaf1] px-4 shadow-2xl"
+          >
+            <Search className="h-5 w-5 shrink-0 text-[#777064]" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search frame name or code"
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setSearchOpen(false)}
+              aria-label="Close search"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#ddd3c1]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </form>
         </div>
       )}
     </header>
