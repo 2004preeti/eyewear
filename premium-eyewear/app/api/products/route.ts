@@ -1,19 +1,14 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/mysql';
 import { supabase } from '@/lib/supabase';
-import fs from 'node:fs';
-import path from 'node:path';
+import bundledCatalogue from '../../../public/products.json';
 
 const compactCatalogCache = new Map<string, { expiresAt: number; data: any[] }>();
 
 function getCompactCatalog() {
   const cached = compactCatalogCache.get('all');
   if (cached && cached.expiresAt > Date.now()) return cached.data;
-
-  const filePath = path.join(process.cwd(), 'public', 'products.json');
-  if (!fs.existsSync(filePath)) return [];
-
-  const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  const data = bundledCatalogue as any[];
   compactCatalogCache.set('all', {
     expiresAt: Date.now() + 60 * 1000,
     data,
