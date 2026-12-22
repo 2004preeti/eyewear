@@ -192,7 +192,7 @@ const fallbackProducts = [
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const slug = searchParams.get('slug');
-  const limit = Math.min(Number(searchParams.get('limit') || 12), 12);
+  const limit = Math.min(Number(searchParams.get('limit') || 100), 100);
   const offset = Math.max(Number(searchParams.get('offset') || 0), 0);
 
   try {

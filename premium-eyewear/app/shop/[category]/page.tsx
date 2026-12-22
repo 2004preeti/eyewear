@@ -50,16 +50,15 @@ export default function CategoryPage() {
   const products = allProducts.filter((product: any) => {
     if (targetQuery === 'all' || targetQuery === 'shop') return true;
 
-    // Check if category matches
-    const categoryMatch =
-      product.category &&
-      String(product.category).toLowerCase().trim().includes(targetQuery);
+    const categoryValue = String(product.category || '').toLowerCase().trim();
+    const audienceValue = String(product.audience || '').toLowerCase().trim();
+    const categoryMatch = categoryValue.includes(targetQuery);
 
-    // Check if target audience (Men/Women/Kids) matches
-    const audienceMatch =
-      product.audience && product.audience.toLowerCase().trim() === targetQuery;
+    if (targetQuery === 'men' || targetQuery === 'women' || targetQuery === 'kids') {
+      return audienceValue === targetQuery || audienceValue === 'unisex';
+    }
 
-    return categoryMatch || audienceMatch;
+    return categoryMatch;
   });
 
   const categoriesList = [
