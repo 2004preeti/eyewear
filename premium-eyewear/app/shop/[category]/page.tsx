@@ -1,6 +1,9 @@
+"use client";
+
 import Link from 'next/link';
 import Image from 'next/image';
-import { supabase } from '@/lib/supabase';
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import {
   Sparkles,
   ChevronRight,
@@ -10,46 +13,36 @@ import {
   ArrowLeft
 } from 'lucide-react';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export default function CategoryPage() {
+  const params = useParams<{ category: string }>();
+  const category = Array.isArray(params.category)
+    ? params.category[0]
+    : params.category;
+  const [allProducts, setAllProducts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-export default async function CategoryPage({
-  params,
-}: {
-  params: Promise<{ category: string }>;
-}) {
-  const { category } = await params;
-
-  // 1. Fetch live products from Supabase
-  let allProducts: any[] = [];
-  try {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .range(0, 999);
-
-    if (error) {
-      throw error;
-    }
-
-    allProducts = data || [];
-  } catch (error) {
-    console.error('Failed to fetch Supabase category products:', error);
-    try {
-      const host = process.env.NODE_ENV === 'development'
-        ? 'http://localhost:3000'
-        : 'https://ramavtar.vercel.app';
-      const response = await fetch(
-        `${host}/api/products?limit=100&offset=0&ts=${Date.now()}`,
-        { cache: 'no-store' },
-      );
-      if (response.ok) {
-        allProducts = await response.json();
+  useEffect(() => {
+    async function fetchCategoryProducts() {
+      try {
+        const response = await fetch(
+          `/api/products?limit=100&offset=0&ts=${Date.now()}`,
+          { cache: 'no-store' },
+        );
+        if (response.ok) {
+          const data = await response.json();
+          if (Array.isArray(data)) {
+            setAllProducts(data);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch category products:', error);
+      } finally {
+        setLoading(false);
       }
-    } catch (fallbackError) {
-      console.error('Failed to fetch category API fallback:', fallbackError);
     }
-  }
+
+    fetchCategoryProducts();
+  }, []);
 
   const targetQuery = category.toLowerCase().trim();
 
@@ -147,7 +140,16 @@ export default async function CategoryPage({
 
       {/* 🛍️ PRODUCTS GRID */}
       <div className="container mx-auto px-4 sm:px-6 max-w-7xl">
-        {products.length === 0 ? (
+        {loading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+              <div
+                key={`category-skeleton-${n}`}
+                className="h-60 sm:h-72 rounded-xl sm:rounded-2xl bg-slate-200/70 animate-pulse border border-slate-200"
+              />
+            ))}
+          </div>
+        ) : products.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-3xl border border-slate-200/80 shadow-md p-8 max-w-md mx-auto space-y-4">
             <Glasses className="w-14 h-14 text-slate-400 mx-auto" />
             <h2 className="text-2xl font-black text-slate-900">
