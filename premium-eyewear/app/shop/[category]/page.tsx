@@ -23,7 +23,9 @@ export default async function CategoryPage({
   let allProducts: any[] = [];
   try {
     const host = process.env.NEXT_PUBLIC_SITE_URL
-      || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+      || (process.env.VERCEL
+        ? 'https://ramavtar.vercel.app'
+        : 'http://localhost:3000');
     const response = await fetch(
       `${host}/api/products?limit=100&offset=0&ts=${Date.now()}`,
       { cache: 'no-store' },
