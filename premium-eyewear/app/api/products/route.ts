@@ -119,10 +119,16 @@ export async function GET(req: Request) {
       // Check fallback products for slug
       const fallbackItem = fallbackProducts.find((p) => p.slug === slug);
       if (fallbackItem) {
-        return NextResponse.json(fallbackItem, { status: 200 });
+        return NextResponse.json(fallbackItem, {
+          status: 200,
+          headers: { 'Cache-Control': 'no-store, max-age=0' },
+        });
       }
 
-      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Product not found' },
+        { status: 404, headers: { 'Cache-Control': 'no-store, max-age=0' } },
+      );
     }
 
     // Full catalog query with CDN caching
@@ -139,13 +145,16 @@ export async function GET(req: Request) {
     }
 
     if (products.length === 0) {
-      return NextResponse.json(fallbackProducts, { status: 200 });
+      return NextResponse.json(fallbackProducts, {
+        status: 200,
+        headers: { 'Cache-Control': 'no-store, max-age=0' },
+      });
     }
 
     return NextResponse.json(products, {
       status: 200,
       headers: {
-        'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
+        'Cache-Control': 'no-store, max-age=0',
       },
     });
   } catch (error: any) {
@@ -163,7 +172,10 @@ export async function GET(req: Request) {
     } catch (supabaseError) {
       console.error('Supabase fallback failed:', supabaseError);
     }
-    return NextResponse.json(fallbackProducts, { status: 200 });
+    return NextResponse.json(fallbackProducts, {
+      status: 200,
+      headers: { 'Cache-Control': 'no-store, max-age=0' },
+    });
   }
 }
 
