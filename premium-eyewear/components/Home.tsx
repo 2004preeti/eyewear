@@ -336,7 +336,11 @@ export default function Home() {
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {filtered.map((product, index) => {
-                const image = product.images?.[0] || '/placeholder.jpg';
+                const image =
+                  product.images?.[0] &&
+                  product.images[0] !== '/placeholder.jpg'
+                    ? product.images[0]
+                    : 'https://images.unsplash.com/photo-1574258495973-f010dfbb5371?q=85&w=900&auto=format&fit=crop';
                 const mrp = Math.round(Number(product.price) * 1.18);
                 const stableKey =
                   product.id !== undefined && product.id !== null
@@ -492,7 +496,11 @@ export default function Home() {
             <div className="grid md:grid-cols-2">
               <div className="flex min-h-72 items-center justify-center bg-[#eee8dc] p-6 md:min-h-[560px]">
                 <img
-                  src={selected.images?.[0] || '/placeholder.jpg'}
+                  src={
+                    selected.images?.[0] && selected.images[0] !== '/placeholder.jpg'
+                      ? selected.images[0]
+                      : 'https://images.unsplash.com/photo-1574258495973-f010dfbb5371?q=85&w=900&auto=format&fit=crop'
+                  }
                   alt={selected.name}
                   className="max-h-[500px] w-full object-contain"
                 />

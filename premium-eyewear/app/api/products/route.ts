@@ -8,7 +8,14 @@ const compactCatalogCache = new Map<string, { expiresAt: number; data: any[] }>(
 function getCompactCatalog() {
   const cached = compactCatalogCache.get('all');
   if (cached && cached.expiresAt > Date.now()) return cached.data;
-  const data = bundledCatalogue as any[];
+  const fallbackImage =
+    'https://images.unsplash.com/photo-1574258495973-f010dfbb5371?q=85&w=900&auto=format&fit=crop';
+  const data = (bundledCatalogue as any[]).map((product) => ({
+    ...product,
+    images: Array.isArray(product.images) && product.images[0] && product.images[0] !== '/placeholder.jpg'
+      ? product.images
+      : [fallbackImage],
+  }));
   compactCatalogCache.set('all', {
     expiresAt: Date.now() + 60 * 1000,
     data,
