@@ -1,6 +1,25 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/mysql';
 import { supabase } from '@/lib/supabase';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const compactCatalogCache = new Map<string, { expiresAt: number; data: any[] }>();
+
+function getCompactCatalog() {
+  const cached = compactCatalogCache.get('all');
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+
+  const filePath = path.join(process.cwd(), 'public', 'products.json');
+  if (!fs.existsSync(filePath)) return [];
+
+  const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  compactCatalogCache.set('all', {
+    expiresAt: Date.now() + 60 * 1000,
+    data,
+  });
+  return data;
+}
 
 const catalogCache = new Map<string, { expiresAt: number; data: any[] }>();
 
@@ -175,9 +194,11 @@ export async function GET(req: Request) {
   const offset = Math.max(Number(searchParams.get('offset') || 0), 0);
 
   try {
+    const catalogue = getCompactCatalog();
+
     // Fast Single Product Query
     if (slug) {
-      const product = await getSupabaseProduct(slug);
+      const product = catalogue.find((item: any) => item.slug === slug);
 
       if (product) {
         return NextResponse.json(product, {
@@ -204,8 +225,7 @@ export async function GET(req: Request) {
     }
 
     // Full catalog query with CDN caching
-    let products: any[] = [];
-    products = await getSupabaseProducts(limit, offset);
+    const products = catalogue.slice(offset, offset + limit);
 
     if (products.length === 0) {
       return NextResponse.json(fallbackProducts, {
