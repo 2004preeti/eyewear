@@ -2,17 +2,90 @@ import { NextResponse } from 'next/server';
 import db from '@/lib/mysql';
 import { supabase } from '@/lib/supabase';
 
+const catalogCache = new Map<string, { expiresAt: number; data: any[] }>();
+
+function getCachedCatalog(key: string) {
+  const cached = catalogCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+  if (cached) catalogCache.delete(key);
+  return null;
+}
+
 async function getSupabaseProducts(limit = 100, offset = 0) {
-  const { data, error } = await supabase
+  const safeLimit = Math.min(Math.max(limit, 1), 12);
+  const cacheKey = `${offset}:${safeLimit}`;
+  const cached = getCachedCatalog(cacheKey);
+  if (cached) return cached;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 7000);
+
+  let data: any[] | null = null;
+  let error: any = null;
+  try {
+    const response = await supabase
     .from('products')
-    .select('*')
-    .range(offset, offset + limit - 1);
+    .select('id,name,price,images,slug,category,audience')
+    .range(offset, offset + safeLimit - 1)
+    .abortSignal(controller.signal);
+    data = response.data;
+    error = response.error;
+  } finally {
+    clearTimeout(timeout);
+  }
 
   if (error) {
     throw error;
   }
 
-  return data || [];
+  const products = (data || []).map((product: any) => ({
+    ...product,
+    images: Array.isArray(product.images)
+    ? product.images.slice(0, 1)
+    : product.images
+      ? [product.images]
+      : [],
+  }));
+
+  catalogCache.set(cacheKey, {
+    expiresAt: Date.now() + 5 * 60 * 1000,
+    data: products,
+  });
+
+  return products;
+}
+
+async function getSupabaseProduct(slug: string) {
+  const cacheKey = `slug:${slug}`;
+  const cached = getCachedCatalog(cacheKey);
+  if (cached) return cached[0] || null;
+
+  let timeout: ReturnType<typeof setTimeout>;
+  const query = supabase
+      .from('products')
+      .select('*')
+      .eq('slug', slug)
+      .maybeSingle();
+
+  try {
+    const { data, error } = await Promise.race([
+      query,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error('Supabase product request timed out')), 7000);
+      }),
+    ]);
+
+    if (error) throw error;
+    if (!data) return null;
+
+    catalogCache.set(cacheKey, {
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      data: [data],
+    });
+    return data;
+  } finally {
+    clearTimeout(timeout!);
+  }
 }
 
 // Fallback curated products if Supabase is sleeping/paused or empty
@@ -98,14 +171,13 @@ const fallbackProducts = [
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const slug = searchParams.get('slug');
-  const limit = Math.min(Number(searchParams.get('limit') || 12), 100);
+  const limit = Math.min(Number(searchParams.get('limit') || 12), 12);
   const offset = Math.max(Number(searchParams.get('offset') || 0), 0);
 
   try {
     // Fast Single Product Query
     if (slug) {
-      const products = await getSupabaseProducts(100, 0);
-      const product = products.find((item: any) => item.slug === slug);
+      const product = await getSupabaseProduct(slug);
 
       if (product) {
         return NextResponse.json(product, {
@@ -150,27 +222,7 @@ export async function GET(req: Request) {
       },
     });
   } catch (error: any) {
-    console.error('Server GET Error, using fallback backup:', error);
-    try {
-      const products = await getSupabaseProducts(limit, offset);
-      if (slug) {
-        const product = products.find((item: any) => item.slug === slug);
-        if (product) {
-          return NextResponse.json(product, { status: 200 });
-        }
-      } else if (products.length > 0) {
-        const pagedProducts = products.slice(offset, offset + limit);
-        return NextResponse.json(pagedProducts, {
-          status: 200,
-          headers: {
-            'Cache-Control': 'no-store, max-age=0',
-            'X-Total-Count': String(products.length),
-          },
-        });
-      }
-    } catch (supabaseError) {
-      console.error('Supabase fallback failed:', supabaseError);
-    }
+    console.error('Supabase catalog unavailable:', error?.message || error);
     return NextResponse.json(fallbackProducts, {
       status: 200,
       headers: { 'Cache-Control': 'no-store, max-age=0' },
