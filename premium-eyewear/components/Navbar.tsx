@@ -35,10 +35,9 @@ export default function Navbar() {
       </div>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:h-[72px] sm:px-6 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center gap-2">
-          <Image src="/sunrise.png" alt="EyeAura" width={42} height={42} className="h-10 w-10 object-contain" />
+          <Image src="/sunrise.png" alt="Sunrise" width={42} height={42} className="h-10 w-10 object-contain" />
           <div>
-            <div className="font-serif text-xl leading-none text-[#17140f] sm:text-2xl">EyeAura</div>
-            <div className="mt-1 text-[8px] font-bold uppercase tracking-[0.22em] text-[#a57c1a]">Luxury Eyewear</div>
+            <div className="font-serif text-xl leading-none text-[#17140f] sm:text-2xl">SUNRISE</div>
           </div>
         </Link>
 
@@ -73,7 +72,7 @@ export default function Navbar() {
         <div className="fixed inset-0 z-[70] bg-[#17140f]/45 backdrop-blur-sm">
           <div className="ml-auto h-full w-[82%] max-w-sm bg-[#fffaf1] p-5 shadow-2xl">
             <div className="flex items-center justify-between">
-              <span className="font-serif text-2xl">EyeAura</span>
+              <span className="font-serif text-2xl">SUNRISE</span>
               <button onClick={() => setOpen(false)} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-full border border-[#ddd3c1]"><X className="h-5 w-5" /></button>
             </div>
             <form onSubmit={submitSearch} className="mt-6 flex h-12 items-center rounded-full border border-[#ddd3c1] bg-white px-4">

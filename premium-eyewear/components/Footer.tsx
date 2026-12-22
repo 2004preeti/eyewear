@@ -6,7 +6,7 @@ export default function Footer() {
     <footer className="border-t border-white/5 bg-[#17140f] text-[#bdb4a5]">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div>
-          <h2 className="font-serif text-3xl text-white">EyeAura</h2>
+          <h2 className="font-serif text-3xl text-white">SUNRISE</h2>
           <p className="mt-3 max-w-xs text-sm leading-6">Premium eyewear for modern faces, handcrafted comfort and timeless style.</p>
         </div>
         <div>
@@ -38,7 +38,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-[#938b7e]">
-        © {new Date().getFullYear()} EyeAura Luxury Eyewear. All rights reserved.
+        © {new Date().getFullYear()} Sunrise Luxury Eyewear. All rights reserved.
       </div>
     </footer>
   );

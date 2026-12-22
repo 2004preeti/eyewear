@@ -123,7 +123,7 @@ export default function Home() {
       <section className="relative min-h-[520px] overflow-hidden border-b border-[#b09a68]/20 bg-[#efe6d5]">
         <div className="absolute inset-0">
           <Image
-            src="https://images.unsplash.com/photo-1511499767150-a48a237f0083?q=90&w=1800&auto=format&fit=crop"
+            src="https://images.unsplash.com/photo-1509695507497-903c140c43b0?q=90&w=1800&auto=format&fit=crop"
             alt="Premium eyewear"
             fill
             priority

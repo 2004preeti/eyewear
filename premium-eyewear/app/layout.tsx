@@ -17,7 +17,7 @@ const dmSerif = DM_Serif_Display({
 });
 
 export const metadata: Metadata = {
-  title: 'EyeAura | Luxury Eyewear Catalogue',
+  title: 'Sunrise | Luxury Eyewear Catalogue',
   description:
     'Browse premium eyeglasses and sunglasses and order directly on WhatsApp.',
 };
