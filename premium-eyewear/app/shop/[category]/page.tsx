@@ -10,7 +10,8 @@ import {
   ArrowLeft
 } from 'lucide-react';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export default async function CategoryPage({
   params,
@@ -45,7 +46,7 @@ export default async function CategoryPage({
     // Check if category matches
     const categoryMatch =
       product.category &&
-      product.category.toLowerCase().trim().includes(targetQuery);
+      String(product.category).toLowerCase().trim().includes(targetQuery);
 
     // Check if target audience (Men/Women/Kids) matches
     const audienceMatch =
