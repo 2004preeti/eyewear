@@ -1,5 +1,18 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/mysql';
+import { supabase } from '@/lib/supabase';
+
+async function getSupabaseProducts() {
+  const { data, error } = await supabase
+    .from('products')
+    .select('*');
+
+  if (error) {
+    throw error;
+  }
+
+  return data || [];
+}
 
 // Fallback curated products if Supabase is sleeping/paused or empty
 const fallbackProducts = [
@@ -82,10 +95,10 @@ const fallbackProducts = [
 
 // GET products (supports ?slug= for single product, and CDN caching)
 export async function GET(req: Request) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const slug = searchParams.get('slug');
+  const { searchParams } = new URL(req.url);
+  const slug = searchParams.get('slug');
 
+  try {
     // Fast Single Product Query
     if (slug) {
       const [rows] = await db.execute(
@@ -113,10 +126,17 @@ export async function GET(req: Request) {
     }
 
     // Full catalog query with CDN caching
-    const [rows] = await db.query(
-      'SELECT id, name, price, description, images, slug, category, audience FROM products ORDER BY id DESC',
-    );
-    const products = rows as any[];
+    let products: any[] = [];
+
+    try {
+      const [rows] = await db.query(
+        'SELECT id, name, price, description, images, slug, category, audience FROM products ORDER BY id DESC',
+      );
+      products = rows as any[];
+    } catch (mysqlError) {
+      console.warn('MySQL unavailable on deployment, trying Supabase:', mysqlError);
+      products = await getSupabaseProducts();
+    }
 
     if (products.length === 0) {
       return NextResponse.json(fallbackProducts, { status: 200 });
@@ -130,6 +150,19 @@ export async function GET(req: Request) {
     });
   } catch (error: any) {
     console.error('Server GET Error, using fallback backup:', error);
+    try {
+      const products = await getSupabaseProducts();
+      if (slug) {
+        const product = products.find((item: any) => item.slug === slug);
+        if (product) {
+          return NextResponse.json(product, { status: 200 });
+        }
+      } else if (products.length > 0) {
+        return NextResponse.json(products, { status: 200 });
+      }
+    } catch (supabaseError) {
+      console.error('Supabase fallback failed:', supabaseError);
+    }
     return NextResponse.json(fallbackProducts, { status: 200 });
   }
 }
