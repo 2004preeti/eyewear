@@ -266,6 +266,23 @@ export async function POST(req: Request) {
     }
 
     try {
+      const { data: supabaseData, error: supabaseError } = await supabase
+        .from('products')
+        .insert([{
+          name,
+          price: Number(price),
+          description,
+          images,
+          slug,
+          category,
+          audience: audience || 'unisex',
+        }])
+        .select();
+
+      if (!supabaseError && supabaseData) {
+        return NextResponse.json(supabaseData, { status: 201 });
+      }
+
       const [result] = await db.execute(
         'INSERT INTO products (name, price, description, images, slug, category, audience) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [name, Number(price), description, JSON.stringify(images || []), slug, category, audience || 'unisex'],

@@ -25,6 +25,10 @@ export default function AdminPage() {
     slug: '',
     category: '',
     audience: 'unisex',
+    code: '',
+    colors: '',
+    material: '',
+    size: '',
   });
 
   const [loading, setLoading] = useState(false);
@@ -129,6 +133,13 @@ export default function AdminPage() {
         ...formData,
         price: Number(formData.price),
         images: urls,
+        description: [
+          formData.description,
+          formData.code ? `Frame Code: ${formData.code}` : '',
+          formData.colors ? `Available Colours: ${formData.colors}` : '',
+          formData.material ? `Frame Material: ${formData.material}` : '',
+          formData.size ? `Frame Size: ${formData.size}` : '',
+        ].filter(Boolean).join('\n'),
       };
 
       const res = await fetch('/api/products', {
@@ -148,6 +159,10 @@ export default function AdminPage() {
           slug: '',
           category: '',
           audience: 'unisex',
+          code: '',
+          colors: '',
+          material: '',
+          size: '',
         });
         setSelectedFiles([]);
         setPreviewUrls([]);
@@ -334,6 +349,45 @@ export default function AdminPage() {
                   setFormData({ ...formData, description: e.target.value })
                 }
               />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1">
+                <label className="text-sm font-bold text-gray-800">Frame Code</label>
+                <input
+                  value={formData.code}
+                  placeholder="EW-101"
+                  className="border border-gray-300 p-3 rounded-xl text-black bg-white"
+                  onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-sm font-bold text-gray-800">Available Colours</label>
+                <input
+                  value={formData.colors}
+                  placeholder="#151515, #a98b63, gold"
+                  className="border border-gray-300 p-3 rounded-xl text-black bg-white"
+                  onChange={(e) => setFormData({ ...formData, colors: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-sm font-bold text-gray-800">Frame Material</label>
+                <input
+                  value={formData.material}
+                  placeholder="Acetate, Metal or TR"
+                  className="border border-gray-300 p-3 rounded-xl text-black bg-white"
+                  onChange={(e) => setFormData({ ...formData, material: e.target.value })}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-sm font-bold text-gray-800">Frame Size</label>
+                <input
+                  value={formData.size}
+                  placeholder="Medium / 52-18-145"
+                  className="border border-gray-300 p-3 rounded-xl text-black bg-white"
+                  onChange={(e) => setFormData({ ...formData, size: e.target.value })}
+                />
+              </div>
             </div>
 
             {/* Image Upload */}

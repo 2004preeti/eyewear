@@ -113,8 +113,25 @@ function frameCode(product: Product) {
   return `EW-${numericId ? String(numericId).padStart(3, '0') : '101'}`;
 }
 
+function specValue(description: string | undefined, label: string) {
+  const match = (description || '')
+    .split('\n')
+    .find((line) => line.toLowerCase().startsWith(label.toLowerCase()));
+  return match?.split(':').slice(1).join(':').trim();
+}
+
+function specColours(description: string | undefined) {
+  const value = specValue(description, 'Available Colours');
+  if (!value) return [];
+  return value.split(',').map((item) => item.trim()).filter(Boolean);
+}
+
+function displayFrameCode(product: Product) {
+  return specValue(product.description, 'Frame Code') || frameCode(product);
+}
+
 function whatsappUrl(product: Product) {
-  const message = `Hi, I liked this eyewear. Frame: ${product.name}, Code: ${frameCode(product)}, Price: ₹${product.price}. Is this available?`;
+  const message = `Hi, I liked this eyewear. Frame: ${product.name}, Code: ${displayFrameCode(product)}, Price: ₹${product.price}. Is this available?`;
   return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
 
@@ -184,7 +201,7 @@ export default function Home() {
       const matchesSearch =
         !q ||
         product.name?.toLowerCase().includes(q) ||
-        frameCode(product).toLowerCase().includes(q);
+        displayFrameCode(product).toLowerCase().includes(q);
       return matchesCategory && matchesSearch;
     });
   }, [products, search, category]);
@@ -373,7 +390,7 @@ export default function Home() {
                           {product.name}
                         </h3>
                         <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-[#9b761f]">
-                          #{frameCode(product)}
+                          #{displayFrameCode(product)}
                         </p>
                       </button>
                       <div className="mt-2 flex items-center gap-1 text-[11px] text-[#9b761f]">
@@ -507,7 +524,7 @@ export default function Home() {
               </div>
               <div className="p-6 sm:p-9">
                 <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#a57c1a]">
-                  #{frameCode(selected)}
+                  #{displayFrameCode(selected)}
                 </p>
                 <h2 className="mt-2 font-serif text-3xl sm:text-4xl">
                   {selected.name}
@@ -532,26 +549,31 @@ export default function Home() {
                     Available Colours
                   </p>
                   <div className="mt-3 flex gap-3">
-                    {['#151515', '#a98b63', '#315a78', '#a75a49'].map(
-                      (colour) => (
-                        <button
-                          key={colour}
-                          aria-label={`Colour ${colour}`}
-                          className="h-8 w-8 rounded-full border-4 border-white shadow ring-1 ring-[#cfc5b4]"
-                          style={{ backgroundColor: colour }}
-                        />
-                      ),
-                    )}
+                        {specColours(selected.description).length > 0 ? (
+                          specColours(selected.description).map((colour) => (
+                            <button
+                              key={colour}
+                              title={colour}
+                              aria-label={`Colour ${colour}`}
+                              className="h-8 w-8 rounded-full border-4 border-white shadow ring-1 ring-[#cfc5b4]"
+                              style={{
+                                backgroundColor: colour.startsWith('#') ? colour : '#a98b63',
+                              }}
+                            />
+                          ))
+                        ) : (
+                          <span className="text-xs text-[#777064]">Add colours in admin</span>
+                        )}
                   </div>
                 </div>
                 <div className="mt-6 grid grid-cols-2 gap-3 text-xs">
                   <div className="rounded-xl border border-[#dfd6c5] p-3">
                     <span className="block text-[#8a8174]">Frame</span>
-                    <strong>Premium Acetate</strong>
+                        <strong>{specValue(selected.description, 'Frame Material') || 'Premium Frame'}</strong>
                   </div>
                   <div className="rounded-xl border border-[#dfd6c5] p-3">
                     <span className="block text-[#8a8174]">Fit</span>
-                    <strong>Medium / Wide</strong>
+                        <strong>{specValue(selected.description, 'Frame Size') || 'Not specified'}</strong>
                   </div>
                 </div>
                 <div className="mt-7 grid grid-cols-[1fr_52px] gap-3">
